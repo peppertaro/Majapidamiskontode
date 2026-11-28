@@ -139,7 +139,7 @@ toUTF8 = async file =>{
   catch { return new TextDecoder("shift_jis").decode(b); }
 };
 window.addEventListener('load', () => {
-  navigator?.serviceWorker?.register('/sw.js');
+  navigator?.serviceWorker?.register('./sw.js');
   navigator?.storage?.persisted?.()?.then(p=>!p&&navigator.storage.persist?.());
 })
 window.addEventListener("syncSuggestions", e => {
