@@ -5,6 +5,7 @@ Auth = {
     isLoading(true);
     if(!g) return;
     if(isForcedLogout) g._ok = false;
+    if(!navigator.onLine)return Auth.clear({msg:"You are offline.",isError:true});
     if(!g._ok){
       g?.initialize({
         client_id: "226873784682-hr7ublchu4h5s9jeovddbp8i7jjc40sr.apps.googleusercontent.com",
@@ -87,14 +88,19 @@ createBtns = ()=>{
 showDialog = cmd => {
   // reset Dialog
   q("#cmd").value = "";
-  const box = q("#dlgContent");
+  const box = q("#dlgContent"),
+  g = window.google?.accounts?.id;
   if(!box)return Auth.clear({msg:"Invalid request, you may loaded page wrongly."})
   box?.replaceChildren();
   const action = cmd.replace(/^\//,"");
   if(action==="login"){
+    if(!navigator.onLine)return showToast("You are offline. \n Please connect back online and try again.",true);
     q("#dlg").showModal();
-    google.accounts.id.renderButton(box,{ theme: "outline", size: "large", shape: "rectangular" });
-    return;
+    if(!g._ok){
+      showToast("Please wait while we initialize the Google Sign-In button...");
+      return Auth.init();
+    }
+    return g.renderButton(box,{ theme: "outline", size: "large", shape: "rectangular" });
   }
   if(action==="logout")return Auth.clear({msg:"Successfully logged out from the account."});
   const s = Object.fromEntries(["actions","expiration"].map(k=>[k,getSessionItem(k)]));
@@ -113,7 +119,7 @@ showDialog = cmd => {
         props.value= d(props.value);
         props.max= d();
       }
-      e = createEle(tag, {...props, id, name, placeholder, required}); 
+      e = createEle(tag, {...props, id, name, placeholder, required});
       if(options.length)e.append(
         createEle("option",{value:"",textContent:"Select an option",disabled:true,hidden:true,selected:true}),
         ...options.map(opt => new Option(opt))
@@ -149,7 +155,7 @@ window.addEventListener("syncSuggestions", e => {
   const l = e.detail.list,
   k = Array.isArray(l) ? l : Object.keys(l);
   if(!k.includes("login")){
-    sessionStorage.setItem("actions",JSON.stringify(l));    
+    sessionStorage.setItem("actions",JSON.stringify(l));
     k.push("logout");
   }
   if(e.detail.expiration)sessionStorage.setItem("expiration",e.detail.expiration);
@@ -168,6 +174,7 @@ q("#dlgContainer").addEventListener("submit", e => ({
     e.submitter.value = 'submit';
   },
   submit: async() => {
+    if(!navigator.onLine)return showToast("You are offline. \n Please connect back online and try again.",true);
     const token = getSessionItem("credential");
     if(!token) return Auth.clear({msg:"Token not found, please login again.",isError:true,isForcedLogout:true});
     const ele = e.target;
