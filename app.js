@@ -1,11 +1,17 @@
 const GAS_URL="https://script.google.com/macros/s/AKfycbxnrGxFzWxb0Hnr9pund21uMs27Qx-gFboEPw__LusMi9dAnZRjtuT6p-hvVgk0YZRJ/exec",
 Auth = {
   init:(isForcedLogout = false) => {
-    const g=window.google?.accounts?.id;
-    isLoading(true);
-    if(!g) return;
-    if(isForcedLogout) g._ok = false;
     if(!navigator.onLine)return Auth.clear({msg:"You are offline.",isError:true});
+    const g=window.google?.accounts?.id;
+    if(!g)return document.head.append(
+      createEle("script",{
+        src:"https://accounts.google.com/gsi/client",
+        async:true,
+        onload:()=>Auth.init()
+      })
+    );
+    isLoading(true);
+    if(isForcedLogout) g._ok = false;
     if(!g._ok){
       g?.initialize({
         client_id: "226873784682-hr7ublchu4h5s9jeovddbp8i7jjc40sr.apps.googleusercontent.com",
@@ -41,6 +47,7 @@ showToast = (v, isError = false) =>{
   q("#toastBox").append(toast);
 },
 getCmds = c =>{
+  if(!navigator.onLine)return Auth.clear({msg:"You are offline.",isError:true});
   const s = Object.fromEntries(["credential","actions","expiration"].map(k=>[k,getSessionItem(k)]));
   if(!s.credential)sessionStorage.setItem("credential",c.credential);  
   if(s.actions)return;
@@ -96,7 +103,7 @@ showDialog = cmd => {
   if(action==="login"){
     if(!navigator.onLine)return showToast("You are offline. \n Please connect back online and try again.",true);
     q("#dlg").showModal();
-    if(!g._ok){
+    if(!g?._ok){
       showToast("Please wait while we initialize the Google Sign-In button...");
       return Auth.init();
     }
@@ -147,7 +154,7 @@ toUTF8 = async file =>{
 window.addEventListener('load', () => {
   navigator?.serviceWorker?.register('./sw.js');
   navigator?.storage?.persisted?.()?.then(p=>!p&&navigator.storage.persist?.());
-})
+}),
 window.addEventListener("syncSuggestions", e => {
   const el = q("#cmdList");
   if(!el || !e?.detail?.list)return showToast("Something went wrong on obtaining list.");
@@ -211,7 +218,7 @@ Promise.all([domReady, svgReady]).then(([, e]) =>{
   };
   if(!s.credential)return Auth.init();
   if(expiration < Math.floor(new Date().getTime()/1000))return Auth.clear({msg:"Token expired. Please login again.",isError:true,isForcedLogout:true})
-  return s.actions
+  return s.actions 
   ? Auth.setList({list:s.actions,toast:"List successfully loaded from the Session.\nEnjoy!"})
   : getCmds(s);
 });
